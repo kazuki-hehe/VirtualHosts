@@ -1,0 +1,23 @@
+# 构建产物
+build/
+dist/
+*.apk
+*.aab
+
+# 签名密钥，务必不要提交
+keys/
+*.p12
+*.jks
+*.keystore
+*.pepk
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

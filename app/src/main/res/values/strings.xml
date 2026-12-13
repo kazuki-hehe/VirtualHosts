@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Virtual Hosts</string>
+    <string name="tagline">本地 Hosts 解析 · 免 Root</string>
+
+    <string name="state_on">已开启</string>
+    <string name="state_off">已关闭</string>
+    <string name="state_on_desc">Hosts 规则已生效</string>
+    <string name="state_off_desc">点击开关开始解析 Hosts</string>
+    <string name="state_busy">正在启动…</string>
+
+    <string name="stat_rules">规则</string>
+    <string name="stat_dns">DNS</string>
+    <string name="stat_mode">来源</string>
+    <string name="mode_local">本地</string>
+    <string name="mode_net">远程</string>
+    <string name="unknown">—</string>
+
+    <string name="section_source">Hosts 源</string>
+    <string name="section_run">运行选项</string>
+    <string name="pick_file">选择本地 Hosts 文件</string>
+    <string name="pick_file_hint">支持泛解析，如 .abc.com</string>
+    <string name="remote_hosts">远程 Hosts 地址</string>
+    <string name="no_file">未选择文件</string>
+    <string name="boot">开机自动启动</string>
+    <string name="boot_hint">重启后自动恢复解析</string>
+    <string name="tile">快捷设置磁贴</string>
+    <string name="tile_hint">在下拉快捷开关里一键启停</string>
+    <string name="widget">桌面小组件</string>
+    <string name="widget_hint">长按桌面 › 小部件 › Virtual Hosts</string>
+    <string name="settings">设置</string>
+
+    <string name="dlg_need_file">还没有可用的 Hosts 文件</string>
+    <string name="dlg_need_file_msg">请先选择一个本地 Hosts 文件，或改用远程地址。</string>
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+    <string name="pick">去选择</string>
+
+    <string name="file_lost">文件已失效，请重新选择</string>
+    <string name="file_pick_error">找不到文件管理器，请改用远程地址</string>
+
+    <string name="sec_hosts">Hosts 来源</string>
+    <string name="local_file">本地文件</string>
+    <string name="net_url">远程地址</string>
+    <string name="selected_file">已选文件</string>
+    <string name="choose">选择</string>
+    <string name="download_apply">下载并应用</string>
+    <string name="downloading">正在下载…</string>
+    <string name="down_ok">下载成功，共 %1$d 条规则</string>
+    <string name="down_fail">下载失败，请检查地址或网络</string>
+    <string name="url_invalid">地址格式不正确</string>
+    <string name="sec_dns">DNS</string>
+    <string name="cus_dns">使用自定义 DNS</string>
+    <string name="cus_dns_hint">留空则使用默认 114.114.114.114</string>
+    <string name="dns_invalid">DNS 地址不正确</string>
+    <string name="sec_about">关于</string>
+    <string name="version">版本 %1$s</string>
+    <string name="license">基于 GPLv3 开源协议</string>
+    <string name="about_desc">在本地按 Hosts 规则解析域名，无需 root，也不改动系统 DNS 设置。</string>
+    <string name="saved">已保存</string>
+    <string name="welcome_back">代理已就绪</string>
+    <string name="no_net_record">远程 Hosts 里没有可用的解析记录</string>
+    <string name="no_local_record">这个 Hosts 文件里没有可用的解析记录</string>
+</resources>
