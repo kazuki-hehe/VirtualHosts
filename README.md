@@ -44,19 +44,24 @@ Android 免 root 的 Hosts 生效工具：本地 VPN 接管 DNS 查询，把 Hos
 
 ## 截图
 
-| 图标 | 界面 |
-| --- | --- |
-| ![icon](docs/icon-512.png) | ![preview](docs/screenshot.png) |
+<div align="center">
+<table>
+<tr>
+<td align="center"><img src="docs/icon-512.png" width="160" alt="应用图标"><br><sub>应用图标</sub></td>
+<td align="center"><img src="docs/screenshot.png" width="620" alt="界面"><br><sub>主界面与设置页</sub></td>
+</tr>
+</table>
+</div>
 
-## 构建
+## 自己构建
 
-不需要 Gradle / Android Studio，只要有 Android SDK 与 JDK 17，用脚本直接调 aapt2、javac、d8、zipalign、apksigner。
+不需要 Gradle，也不需要 Android Studio。只要有 **Android SDK（含 build-tools 与 android-34 platform）** 和 **JDK 17**，脚本直接调 `aapt2`、`javac`、`d8`、`zipalign`、`apksigner`。
 
 ```powershell
-# SDK 与 JDK 通过参数或环境变量指定
+# 1. SDK 与 JDK 用参数指定
 pwsh -File .\build.ps1 -Sdk "D:\Android\sdk" -Jdk "C:\Program Files\Java\jdk-17"
 
-# 也可以先设置环境变量
+# 2. 或者先设环境变量，再直接跑
 $env:ANDROID_HOME = "D:\Android\sdk"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 pwsh -File .\build.ps1
@@ -65,16 +70,11 @@ pwsh -File .\build.ps1
 pwsh -File .\build.ps1 -VersionName 3.3.1 -VersionCode 50
 ```
 
-首次构建会在 `keys/release.p12` 生成自签密钥（口令默认 `vhosts123`，可用 `-KeystorePass` 改），
-产物输出到 `dist/VirtualHosts-<version>.apk`，并自动做 v1+v2+v3 签名校验。
+- 首次构建会在 `keys/release.p12` 生成自签密钥（口令默认 `vhosts123`，可用 `-KeystorePass` 修改）。**这个文件别提交、别丢**，换密钥等于换签名，老用户必须卸载重装。
+- 产物输出到 `dist/VirtualHosts-<version>.apk`，脚本会自动做 v1 + v2 + v3 签名校验。
+- 重新生成图标（仅 Windows，用 System.Drawing 绘制）：`pwsh -File .\tools\make-icon.ps1`。
 
-重新生成图标（需要 Windows，脚本用 System.Drawing 绘制）：
-
-```powershell
-pwsh -File .\tools\make-icon.ps1
-```
-
-## 目录结构
+## 项目结构
 
 ```
 app/src/main/
@@ -97,13 +97,13 @@ docs/                        截图与界面预览 HTML
 build.ps1                    一键构建
 ```
 
-## 安装提示
+## 常见问题
 
 签名与原版不同，覆盖安装前请先卸载旧版本。
 
-## 许可证
+**开了之后耗电/耗流量吗？** 只有域名查询会经过本机，所以耗电很低；其它流量不走 VPN，也不会额外消耗流量。
 
-沿用上游协议，见 [LICENSE](LICENSE)（GNU GPL v3）。
+**为什么某些 App 的广告还是能加载？** 只对 Hosts 里写了的域名生效，规则要自己维护，或者用远程地址订阅一份现成的 hosts 列表。
 
 上游项目：<https://github.com/x-falcon/Virtual-Hosts>，原作者 x-falcon。
 
