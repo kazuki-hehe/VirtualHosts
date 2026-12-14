@@ -1,11 +1,11 @@
-# Virtual Hosts 3.2（内置规则 + 手填 IP）
+# Virtual Hosts 3.3（内置 Zoffline 规则 + 服务器 IP 直填）
 
 Android 免 root 的 Hosts 生效工具：本地 VPN 接管 DNS 查询，把 Hosts 规则映射成解析结果。
-本仓库基于开源项目 [x-falcon/Virtual-Hosts](https://github.com/x-falcon/Virtual-Hosts)（GPLv3）改造，重写了界面层，移除了打赏相关功能，并把「选 Hosts 文件」改成「内置规则模板 + 对话框手填 IP」。
+本仓库基于开源项目 [x-falcon/Virtual-Hosts](https://github.com/x-falcon/Virtual-Hosts)（GPLv3）改造，重写了界面层，移除了打赏相关功能，并把「选 Hosts 文件」改成「内置规则模板 + 页面直接填服务器 IP」。
 
 ![主界面与关于对话框](docs/screenshot.png)
 
-## 3.2 的核心变化：填一个 IP 就生效
+## 3.3 的核心变化：填一个 IP 就生效
 
 不再需要准备、选择或维护 `hosts.txt`。规则写死在应用里，只有三行，`[手填ip]` 是占位符：
 
@@ -27,7 +27,7 @@ Android 免 root 的 Hosts 生效工具：本地 VPN 接管 DNS 查询，把 Hos
 - 打赏 / 捐赠入口（支付宝、微信、PayPal、比特币、Google Play 内购）及 `DonationActivity`
 - `com.android.vending.BILLING` 权限、Firebase Analytics、百度统计
 - 自定义 DNS 设置（不再读写 `IPV4_DNS` / `IS_CUS_DNS`），系统 DNS 设置不受改动
-- 选择本地 Hosts 文件、远程 Hosts 订阅（3.2 起由内置规则取代）
+- 选择本地 Hosts 文件、远程 Hosts 订阅（3.3 起由内置规则取代）
 
 **重写**
 - 全部界面用代码直接构建，不依赖任何第三方 UI 库与 androidx
@@ -67,7 +67,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 pwsh -File .\build.ps1
 
 # 改版本号
-pwsh -File .\build.ps1 -VersionName 3.3.1 -VersionCode 50
+pwsh -File .\build.ps1 -VersionName 3.3.2 -VersionCode 51
 ```
 
 - 首次构建会在 `keys/release.p12` 生成自签密钥（口令默认 `vhosts123`，可用 `-KeystorePass` 修改）。**这个文件别提交、别丢**，换密钥等于换签名，老用户必须卸载重装。
@@ -106,6 +106,7 @@ build.ps1                    一键构建
 **为什么某些 App 的广告还是能加载？** 只对 Hosts 里写了的域名生效，规则要自己维护，或者用远程地址订阅一份现成的 hosts 列表。
 
 上游项目：<https://github.com/x-falcon/Virtual-Hosts>，原作者 x-falcon。
+
 
 
 
