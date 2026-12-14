@@ -2,32 +2,54 @@ package com.github.xfalcon.vhosts;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.net.Uri;
 
-import java.io.InputStream;
+import java.util.regex.Pattern;
 
 /**
- * 统一存放偏好键与公共小工具，替换原工程的 androidx.preference 默认存储。
+ * 偏好键、内置规则与公共小工具。
+ *
+ * <p>本版取消了「选择 hosts 文件 / 远程订阅」，改为内置一份规则模板：
+ * 模板里每行是 {@code [手填ip] 域名}，用户在界面上填一个 IP，
+ * 启动时把占位符整体替换成该 IP，再交给 {@code DnsChange} 解析。
  */
 public final class Consts {
 
     public static final String PREFS = "vh_settings";
 
-    public static final String IS_NET = "IS_NET";
-    public static final String HOSTS_URL = "HOSTS_URL";
-    public static final String HOSTS_URI = "HOST_URI";
-    public static final String HOSTS_NAME = "HOSTS_NAME";
-    public static final String NET_HOST_FILE = "net_hosts";
-    public static final String IPV4_DNS = "IPV4_DNS";
-    public static final String IS_CUS_DNS = "IS_CUS_DNS";
+    /** 用户填写的目标 IP。 */
+    public static final String TARGET_IP = "TARGET_IP";
     public static final String RECONNECT_ON_REBOOT = "RECONNECT_ON_REBOOT";
     public static final String RULE_COUNT = "RULE_COUNT";
 
-    public static final String DEFAULT_URL = "https://raw.githubusercontent.com/x-falcon/tools/master/hosts";
-    public static final String DEFAULT_DNS = "114.114.114.114";
+    /** 内置规则模板里的占位符。 */
+    public static final String IP_PLACEHOLDER = "[手填ip]";
+
+    /** 内置规则涉及的域名，全部指向用户填写的 IP。 */
+    public static final String[] DOMAINS = {
+            "us-or-rly101.zwift.com",
+            "secure.zwift.com",
+            "cdn.zwift.com"
+    };
 
     public static final int VPN_REQUEST_CODE = 0x0F;
-    public static final int SELECT_FILE_CODE = 0x05;
+
+    /** 上游解析服务器地址，未改动系统 DNS，仅作为 VPN 内部转发目标。 */
+    public static final String DEFAULT_DNS = "114.114.114.114";
+
+    private static final Pattern IPV4 = Pattern.compile(
+            "^((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$");
+
+    private static final Pattern IPV6 = Pattern.compile(
+            "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}"
+                    + "|([0-9a-fA-F]{1,4}:){1,7}:"
+                    + "|:((:[0-9a-fA-F]{1,4}){1,7}|:)"
+                    + "|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}"
+                    + "|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}"
+                    + "|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}"
+                    + "|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}"
+                    + "|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}"
+                    + "|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})"
+                    + "|:((:[0-9a-fA-F]{1,4}){1,7}|:))$");
 
     private Consts() {
     }
@@ -36,63 +58,58 @@ public final class Consts {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** 当前真正生效的 DNS 地址。 */
-    public static String dns(Context context) {
-        SharedPreferences sp = prefs(context);
-        if (sp.getBoolean(IS_CUS_DNS, false)) {
-            String value = sp.getString(IPV4_DNS, DEFAULT_DNS);
-            if (value != null && value.trim().length() > 0) return value.trim();
-        }
-        return DEFAULT_DNS;
+    /** 当前填写的目标 IP，未填返回空串。 */
+    public static String targetIp(Context context) {
+        String ip = prefs(context).getString(TARGET_IP, "");
+        return ip == null ? "" : ip.trim();
     }
 
-    public static String hostsUrl(Context context) {
-        String url = prefs(context).getString(HOSTS_URL, DEFAULT_URL);
-        return (url == null || url.trim().length() == 0) ? DEFAULT_URL : url.trim();
+    public static void setTargetIp(Context context, String ip) {
+        prefs(context).edit().putString(TARGET_IP, ip == null ? "" : ip.trim()).apply();
     }
 
-    public static int ruleCount(Context context) {
-        return prefs(context).getInt(RULE_COUNT, -1);
-    }
-
-    /** 本地文件是否还能读到（权限可能被系统回收）。 */
-    public static boolean localFileReadable(Context context) {
-        String uri = prefs(context).getString(HOSTS_URI, null);
-        if (uri == null) return false;
-        try {
-            InputStream in = context.getContentResolver().openInputStream(Uri.parse(uri));
-            if (in == null) return false;
-            in.close();
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    public static boolean netFileExists(Context context) {
-        try {
-            context.openFileInput(NET_HOST_FILE).close();
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+    public static boolean isValidIp(String ip) {
+        if (ip == null) return false;
+        String value = ip.trim();
+        if (value.length() == 0 || value.length() > 45) return false;
+        return IPV4.matcher(value).matches() || IPV6.matcher(value).matches();
     }
 
     public static boolean hasUsableHosts(Context context) {
-        return prefs(context).getBoolean(IS_NET, false)
-                ? netFileExists(context)
-                : localFileReadable(context);
+        return isValidIp(targetIp(context));
     }
 
-    public static String sourceName(Context context) {
-        SharedPreferences sp = prefs(context);
-        if (sp.getBoolean(IS_NET, false)) {
-            String url = hostsUrl(context);
-            int cut = url.lastIndexOf('/');
-            String tail = cut >= 0 ? url.substring(cut + 1) : url;
-            return tail.length() == 0 ? url : tail;
+    /** 内置规则条数；启动解析后会用真实解析结果覆盖。 */
+    public static int ruleCount(Context context) {
+        int value = prefs(context).getInt(RULE_COUNT, -1);
+        return value < 0 ? DOMAINS.length : value;
+    }
+
+    public static void setRuleCount(Context context, int count) {
+        prefs(context).edit().putInt(RULE_COUNT, count).apply();
+    }
+
+    /**
+     * 用当前 IP 替换模板占位符，生成真正交给解析器的 hosts 文本。
+     * IP 未填或不合法时返回空串。
+     */
+    public static String buildHosts(Context context) {
+        String ip = targetIp(context);
+        if (!isValidIp(ip)) return "";
+        StringBuilder sb = new StringBuilder();
+        sb.append("# Virtual Hosts 3.0 · 内置规则\n");
+        for (String domain : DOMAINS) {
+            sb.append(ip).append(' ').append(domain).append('\n');
         }
-        String name = sp.getString(HOSTS_NAME, null);
-        return name == null ? "" : name;
+        return sb.toString();
+    }
+
+    /** 模板原样文本（未替换），用于界面展示。 */
+    public static String templateText() {
+        StringBuilder sb = new StringBuilder();
+        for (String domain : DOMAINS) {
+            sb.append(IP_PLACEHOLDER).append(' ').append(domain).append('\n');
+        }
+        return sb.toString();
     }
 }

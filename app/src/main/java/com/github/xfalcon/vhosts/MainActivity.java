@@ -2,23 +2,20 @@ package com.github.xfalcon.vhosts;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ContentResolver;
-import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.database.Cursor;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.KeyEvent;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -27,11 +24,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.github.xfalcon.vhosts.util.HostsUtil;
 import com.github.xfalcon.vhosts.util.LogUtils;
 import com.github.xfalcon.vhosts.vservice.VhostsService;
-
-import java.io.InputStream;
 
 public class MainActivity extends Activity implements LocalBus.Listener {
 
@@ -41,11 +35,8 @@ public class MainActivity extends Activity implements LocalBus.Listener {
     private TextView stateTitle;
     private TextView stateDesc;
     private TextView statRules;
-    private TextView statMode;
-    private TextView localName;
-    private TextView localBadge;
-    private TextView remoteUrl;
-    private TextView remoteBadge;
+    private TextView statIp;
+    private EditText ipInput;
     private Switch bootSwitch;
 
     private boolean waitingForVpnStart;
@@ -101,14 +92,14 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         root.addView(buildHeader());
         root.addView(buildHero(), topMargin(UiKit.dp(this, 20)));
 
-        root.addView(section("Hosts 源"), topMargin(UiKit.dp(this, 24)));
-        root.addView(buildSourceCard(), topMargin(UiKit.dp(this, 0)));
+        root.addView(section(getString(R.string.sec_rules)), topMargin(UiKit.dp(this, 24)));
+        root.addView(buildRulesCard(), topMargin(UiKit.dp(this, 0)));
 
         root.addView(section("运行选项"), topMargin(UiKit.dp(this, 22)));
         root.addView(buildRunCard());
 
         TextView footer = UiKit.text(this,
-                "Virtual Hosts 3.0.0 · GPLv3", 11f, UiKit.TEXT_3, Typeface.NORMAL);
+                "Virtual Hosts " + versionName() + " · GPLv3", 11f, UiKit.TEXT_3, Typeface.NORMAL);
         footer.setGravity(Gravity.CENTER);
         footer.setLayoutParams(topMargin(UiKit.dp(this, 26)));
         root.addView(footer);
@@ -165,7 +156,7 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         gear.setLayoutParams(gp);
         gear.setBackground(UiKit.ripple(
                 UiKit.rounded(UiKit.SURFACE_2, UiKit.dp(this, 14)), 0x22FFFFFF));
-        ImageView icon = UiKit.icon(this, R.drawable.ic_tune, 21);
+        ImageView icon = UiKit.icon(this, R.drawable.ic_info, 21);
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(
                 UiKit.dp(this, 21), UiKit.dp(this, 21));
         fp.gravity = Gravity.CENTER;
@@ -173,7 +164,7 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         gear.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+                showAbout();
             }
         });
         row.addView(gear);
@@ -220,7 +211,8 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         stats.setLayoutParams(topMargin(UiKit.dp(this, 18)));
         statRules = addStat(stats, getString(R.string.stat_rules));
         stats.addView(verticalDivider());
-        statMode = addStat(stats, getString(R.string.stat_mode));
+        statIp = addStat(stats, getString(R.string.stat_ip));
+        statIp.setTextSize(12.5f);
         card.addView(stats);
         return card;
     }
@@ -250,111 +242,78 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         return value;
     }
 
-    private View buildSourceCard() {
-        LinearLayout card = UiKit.card(this, 0);
-        card.setClipToOutline(true);
+    private View buildRulesCard() {
+        LinearLayout card = UiKit.card(this, UiKit.dp(this, 16));
 
-        card.addView(sourceRow(R.drawable.ic_file, getString(R.string.pick_file),
-                true, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        pickFile();
-                    }
-                }, new View.OnLongClickListener() {
-                    @Override
-                    public boolean onLongClick(View v) {
-                        startActivity(new Intent(MainActivity.this, SettingsActivity.class));
-                        return true;
-                    }
-                }));
+        LinearLayout row = UiKit.row(this);
 
-        card.addView(hairLine());
+        LinearLayout texts = UiKit.column(this);
+        texts.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        card.addView(sourceRow(R.drawable.ic_link, getString(R.string.remote_hosts),
-                false, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        startActivity(new Intent(MainActivity.this, SettingsActivity.class));
-                    }
-                }, null));
+        ipInput = new EditText(this);
+        ipInput.setSingleLine(true);
+        ipInput.setTextSize(14f);
+        ipInput.setTextColor(UiKit.MINT);
+        ipInput.setHintTextColor(UiKit.TEXT_3);
+        ipInput.setHint(getString(R.string.ip_hint));
+        ipInput.setBackground(UiKit.stroked(0xFF0E1520, UiKit.dp(this, 12), 0xFF222C3A,
+                Math.max(1, UiKit.dp(this, 0.8f))));
+        int pad = UiKit.dp(this, 12);
+        ipInput.setPadding(pad, UiKit.dp(this, 10), pad, UiKit.dp(this, 10));
+        ipInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        ipInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
+        LinearLayout.LayoutParams ipP = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ipP.topMargin = UiKit.dp(this, 8);
+        ipInput.setLayoutParams(ipP);
+        ipInput.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_DONE
+                        || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                    applyIp(ipInput.getText().toString());
+                    return true;
+                }
+                return false;
+            }
+        });
+        texts.addView(ipInput);
+        row.addView(texts);
+
+        TextView save = UiKit.medium(this, getString(R.string.save), 12.5f, 0xFF06201E);
+        save.setGravity(Gravity.CENTER);
+        save.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 9),
+                UiKit.dp(this, 14), UiKit.dp(this, 9));
+        save.setBackground(UiKit.ripple(UiKit.rounded(UiKit.MINT, UiKit.dp(this, 11)), 0x33FFFFFF));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sp.leftMargin = UiKit.dp(this, 10);
+        save.setLayoutParams(sp);
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                applyIp(ipInput.getText().toString());
+            }
+        });
+        row.addView(save);
+
+        card.addView(row);
         return card;
     }
 
     private View hairLine() {
+        return hairLine(UiKit.dp(this, 66));
+    }
+
+    private View hairLine(int leftMargin) {
         View v = new View(this);
         v.setBackgroundColor(0xFF1E2734);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, UiKit.dp(this, 0.7f)));
-        p.leftMargin = UiKit.dp(this, 66);
+        p.leftMargin = leftMargin;
         v.setLayoutParams(p);
         return v;
-    }
-
-    private View sourceRow(int iconRes, String title, boolean local,
-                           View.OnClickListener click, View.OnLongClickListener longClick) {
-        LinearLayout row = UiKit.row(this);
-        row.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 15),
-                UiKit.dp(this, 14), UiKit.dp(this, 15));
-        row.setBackground(UiKit.ripple(UiKit.rounded(0x00000000, 0), 0x14FFFFFF));
-        row.setClickable(true);
-        row.setOnClickListener(click);
-        if (longClick != null) {
-            row.setLongClickable(true);
-            row.setOnLongClickListener(longClick);
-        }
-
-        FrameLayout box = new FrameLayout(this);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
-                UiKit.dp(this, 36), UiKit.dp(this, 36));
-        box.setLayoutParams(bp);
-        box.setBackground(UiKit.rounded(UiKit.SURFACE_2, UiKit.dp(this, 11)));
-        ImageView icon = UiKit.icon(this, iconRes, 18);
-        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(
-                UiKit.dp(this, 18), UiKit.dp(this, 18));
-        fp.gravity = Gravity.CENTER;
-        box.addView(icon, fp);
-        row.addView(box);
-
-        LinearLayout texts = UiKit.column(this);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tp.leftMargin = UiKit.dp(this, 14);
-        texts.setLayoutParams(tp);
-
-        LinearLayout titleRow = UiKit.row(this);
-        TextView name = UiKit.medium(this, title, 14f, UiKit.TEXT);
-        titleRow.addView(name);
-
-        TextView badge = UiKit.text(this, "使用中", 10f, UiKit.MINT, Typeface.NORMAL);
-        badge.setBackground(UiKit.rounded(0x1F2DD4BF, UiKit.dp(this, 6)));
-        badge.setPadding(UiKit.dp(this, 6), UiKit.dp(this, 2),
-                UiKit.dp(this, 6), UiKit.dp(this, 2));
-        LinearLayout.LayoutParams badgeP = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        badgeP.leftMargin = UiKit.dp(this, 8);
-        badge.setLayoutParams(badgeP);
-        titleRow.addView(badge);
-
-        TextView sub = UiKit.text(this, "—", 12f, UiKit.TEXT_2, Typeface.NORMAL);
-        sub.setSingleLine(true);
-        sub.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-        sub.setLayoutParams(topMargin(UiKit.dp(this, 3)));
-
-        texts.addView(titleRow);
-        texts.addView(sub);
-        row.addView(texts);
-
-        ImageView chevron = UiKit.icon(this, R.drawable.ic_chevron, 18);
-        row.addView(chevron);
-
-        if (local) {
-            localName = sub;
-            localBadge = badge;
-        } else {
-            remoteUrl = sub;
-            remoteBadge = badge;
-        }
-        return row;
     }
 
     private View buildRunCard() {
@@ -476,29 +435,19 @@ public class MainActivity extends Activity implements LocalBus.Listener {
             });
         }
 
-        SharedPreferences sp = Consts.prefs(this);
-        boolean netMode = sp.getBoolean(Consts.IS_NET, false);
+        String ip = Consts.targetIp(this);
+        boolean valid = Consts.isValidIp(ip);
 
         int rules = Consts.ruleCount(this);
-        statRules.setText(rules < 0 ? "—" : String.valueOf(rules));
+        statRules.setText(String.valueOf(Math.max(0, rules)));
         statRules.setTextColor(running ? UiKit.MINT : UiKit.TEXT);
-        statMode.setText(netMode ? getString(R.string.mode_net) : getString(R.string.mode_local));
+        statIp.setText(valid ? ip : getString(R.string.ip_unset));
+        statIp.setTextColor(valid ? UiKit.TEXT : UiKit.TEXT_3);
 
-        String local = sp.getString(Consts.HOSTS_NAME, null);
-        if (local == null || local.length() == 0) {
-            localName.setText(R.string.no_file);
-            localName.setTextColor(UiKit.TEXT_3);
-        } else {
-            localName.setText(local);
-            localName.setTextColor(UiKit.TEXT_2);
+        if (ipInput != null && !ipInput.hasFocus()) {
+            ipInput.setText(valid ? ip : "");
+            ipInput.setSelection(ipInput.getText().length());
         }
-        remoteUrl.setText(Consts.hostsUrl(this));
-
-        boolean localActive = !netMode && local != null && local.length() > 0;
-        localBadge.setVisibility(localActive ? View.VISIBLE : View.GONE);
-        remoteBadge.setVisibility(netMode ? View.VISIBLE : View.GONE);
-        localName.setAlpha(netMode ? 0.55f : 1f);
-        remoteUrl.setAlpha(netMode ? 1f : 0.55f);
     }
 
     @Override
@@ -521,7 +470,11 @@ public class MainActivity extends Activity implements LocalBus.Listener {
             return;
         }
         if (!Consts.hasUsableHosts(this)) {
-            showNeedFile();
+            Toast.makeText(this, R.string.ip_needed, Toast.LENGTH_LONG).show();
+            if (ipInput != null) {
+                ipInput.requestFocus();
+                ipInput.setSelection(ipInput.getText().length());
+            }
             return;
         }
         requestStart();
@@ -536,102 +489,66 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         }
     }
 
-    private void showNeedFile() {
+    private void applyIp(String raw) {
+        String ip = raw == null ? "" : raw.trim();
+        if (!Consts.isValidIp(ip)) {
+            Toast.makeText(this, R.string.ip_invalid, Toast.LENGTH_LONG).show();
+            return;
+        }
+        boolean wasRunning = VhostsService.isRunning();
+        Consts.setTargetIp(this, ip);
+        Consts.setRuleCount(this, Consts.DOMAINS.length);
+        if (ipInput != null) {
+            ipInput.setText(ip);
+            ipInput.setSelection(ip.length());
+            ipInput.clearFocus();
+        }
+        refresh();
+        Toast.makeText(this, getString(R.string.ip_saved, ip), Toast.LENGTH_SHORT).show();
+
+        // 正在运行时立刻用新 IP 重启，规则即时生效
+        if (wasRunning) {
+            VhostsService.stopVService(this);
+            handler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    requestStart();
+                }
+            }, 600);
+        }
+    }
+
+    /** 原设置页的「关于」内容，现在直接从首页右上角弹出。 */
+    private void showAbout() {
+        LinearLayout box = UiKit.column(this);
+        int side = UiKit.dp(this, 22);
+        box.setPadding(side, UiKit.dp(this, 4), side, 0);
+
+        box.addView(UiKit.medium(this, getString(R.string.app_name), 16f, UiKit.TEXT));
+
+        TextView desc = UiKit.text(this, getString(R.string.about_desc), 12.5f,
+                UiKit.TEXT_2, Typeface.NORMAL);
+        desc.setLayoutParams(topMargin(UiKit.dp(this, 8)));
+        box.addView(desc);
+
+        TextView version = UiKit.text(this, getString(R.string.version, versionName())
+                + " · " + getString(R.string.license), 11.5f, UiKit.TEXT_3, Typeface.NORMAL);
+        version.setLayoutParams(topMargin(UiKit.dp(this, 12)));
+        box.addView(version);
+
         new AlertDialog.Builder(this)
-                .setTitle(R.string.dlg_need_file)
-                .setMessage(R.string.dlg_need_file_msg)
-                .setPositiveButton(R.string.pick, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        pickFile();
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
+                .setTitle(R.string.sec_about)
+                .setView(box)
+                .setPositiveButton(R.string.ok, null)
                 .show();
     }
 
-    private void pickFile() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
+    private String versionName() {
         try {
-            startActivityForResult(intent, Consts.SELECT_FILE_CODE);
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Exception e) {
-            Toast.makeText(this, R.string.file_pick_error, Toast.LENGTH_LONG).show();
-            startActivity(new Intent(this, SettingsActivity.class));
+            return "";
         }
-    }
-
-    private void onFilePicked(Intent data) {
-        if (data == null || data.getData() == null) return;
-        Uri uri = data.getData();
-        try {
-            getContentResolver().takePersistableUriPermission(uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        } catch (Exception e) {
-            LogUtils.e(TAG, "persist permission failed", e);
-        }
-
-        String name = queryName(uri);
-        SharedPreferences.Editor editor = Consts.prefs(this).edit();
-        editor.putString(Consts.HOSTS_URI, uri.toString());
-        editor.putString(Consts.HOSTS_NAME, name);
-        editor.putBoolean(Consts.IS_NET, false);
-        editor.apply();
-
-        Toast.makeText(this, "已选择 " + name, Toast.LENGTH_SHORT).show();
-        refresh();
-        countRulesAsync(uri);
-    }
-
-    private void countRulesAsync(final Uri uri) {
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                int count = -1;
-                InputStream in = null;
-                try {
-                    in = getContentResolver().openInputStream(uri);
-                    count = HostsUtil.countRules(in);
-                } catch (Exception e) {
-                    LogUtils.e(TAG, "count rules failed", e);
-                } finally {
-                    try {
-                        if (in != null) in.close();
-                    } catch (Exception ignored) {
-                    }
-                }
-                final int result = count;
-                handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        Consts.prefs(MainActivity.this).edit()
-                                .putInt(Consts.RULE_COUNT, result).apply();
-                        refresh();
-                    }
-                });
-            }
-        }).start();
-    }
-
-    private String queryName(Uri uri) {
-        ContentResolver resolver = getContentResolver();
-        Cursor cursor = null;
-        try {
-            cursor = resolver.query(uri, null, null, null, null);
-            if (cursor != null && cursor.moveToFirst()) {
-                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (index >= 0) {
-                    String value = cursor.getString(index);
-                    if (value != null && value.length() > 0) return value;
-                }
-            }
-        } catch (Exception ignored) {
-        } finally {
-            if (cursor != null) cursor.close();
-        }
-        String last = uri.getLastPathSegment();
-        return last == null ? "hosts" : last;
     }
 
     @Override
@@ -642,8 +559,7 @@ public class MainActivity extends Activity implements LocalBus.Listener {
             refresh();
             startService(new Intent(this, VhostsService.class)
                     .setAction(VhostsService.ACTION_CONNECT));
-        } else if (requestCode == Consts.SELECT_FILE_CODE && resultCode == RESULT_OK) {
-            onFilePicked(data);
         }
     }
 }
+

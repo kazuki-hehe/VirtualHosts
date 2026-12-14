@@ -154,46 +154,29 @@ public class VhostsService extends VpnService {
         }
     }
 
+    /**
+     * 把内置规则模板里的 {@code [手填ip]} 换成用户填写的 IP，再交给解析器。
+     * 不再读取任何外部 hosts 文件。
+     */
     private void setupHostFile() {
-        SharedPreferences settings = Consts.prefs(this);
-        final boolean is_net = settings.getBoolean(Consts.IS_NET, false);
-        String uri_path = settings.getString(Consts.HOSTS_URI, null);
-        try {
-            final InputStream inputStream;
-            if (is_net)
-                inputStream = openFileInput(Consts.NET_HOST_FILE);
-            else
-                inputStream = getContentResolver().openInputStream(Uri.parse(uri_path));
-            new Thread() {
-                public void run() {
-                    int loaded = 0;
-                    try {
-                        loaded = DnsChange.handle_hosts(inputStream);
-                    } catch (Throwable t) {
-                        LogUtils.e(TAG, "parse hosts failed", t);
-                    }
-                    final int count = loaded;
-                    Consts.prefs(VhostsService.this).edit()
-                            .putInt(Consts.RULE_COUNT, count).apply();
-                    if (count == 0) {
-                        new android.os.Handler(Looper.getMainLooper()).post(new Runnable() {
-                            @Override
-                            public void run() {
-                                Toast.makeText(getApplicationContext(),
-                                        is_net ? R.string.no_net_record : R.string.no_local_record,
-                                        Toast.LENGTH_LONG).show();
-                            }
-                        });
-                    }
-                }
-            }.start();
-
-        } catch (Exception e) {
-            Toast.makeText(getApplicationContext(),
-                    is_net ? R.string.no_net_record : R.string.no_local_record,
-                    Toast.LENGTH_LONG).show();
-            LogUtils.e(TAG, "error setup host file service", e);
+        final String hosts = Consts.buildHosts(this);
+        if (hosts.length() == 0) {
+            Toast.makeText(getApplicationContext(), R.string.no_ip, Toast.LENGTH_LONG).show();
+            return;
         }
+        new Thread() {
+            public void run() {
+                int loaded = 0;
+                try {
+                    loaded = DnsChange.handle_hosts(
+                            new ByteArrayInputStream(hosts.getBytes("UTF-8")));
+                    LogUtils.d(TAG, "rule loaded=" + loaded + "\n" + hosts);
+                } catch (Throwable t) {
+                    LogUtils.e(TAG, "parse hosts failed", t);
+                }
+                Consts.setRuleCount(VhostsService.this, loaded);
+            }
+        }.start();
     }
 
     private void setupVPN() {
