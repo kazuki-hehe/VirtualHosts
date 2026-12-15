@@ -8,7 +8,7 @@
 
 内置 Zoffline 域名规则 · 填一个 IP 就生效 · 免 root · 不改系统 DNS
 
-[![release](https://img.shields.io/badge/RELEASE-V3.3.2-2F81F7?style=flat-square&labelColor=3F4348)](https://github.com/kazuki-hehe/VirtualHosts/releases)
+[![release](https://img.shields.io/badge/RELEASE-V3.3.4-2F81F7?style=flat-square&labelColor=3F4348)](https://github.com/kazuki-hehe/VirtualHosts/releases)
 [![android](https://img.shields.io/badge/ANDROID-5.0%2B%20%C2%B7%20%E5%85%A8%E6%9E%B6%E6%9E%84-2ECC71?style=flat-square&labelColor=3F4348)](#下载安装)
 [![apk](https://img.shields.io/badge/APK-270%20KB-2F81F7?style=flat-square&labelColor=3F4348)](https://github.com/kazuki-hehe/VirtualHosts/releases/latest)
 [![license](https://img.shields.io/badge/LICENSE-GPLv3-6B7F9E?style=flat-square&labelColor=3F4348)](LICENSE)
@@ -36,19 +36,18 @@
 3. 点中间的大圆盘启动，看到「已开启 · 内置规则已生效」就成功了。
 4. 打开 Zwift，客户端会把这些域名解析到你填的机器上。
 
-内置的四条规则（`[手填ip]` 是占位符，保存时会被你的 IP 替换）：
+内置的三条规则（`[手填ip]` 是占位符，保存时会被你的 IP 替换）：
 
 ```
 [手填ip] us-or-rly101.zwift.com
 [手填ip] secure.zwift.com
 [手填ip] cdn.zwift.com
-[手填ip] loveturtle.zwift.com
 ```
 
 ## 这一版改了什么
 
 **功能**
-- 不再需要准备、选择或订阅 `hosts.txt`；规则内置（`us-or-rly101` / `secure` / `cdn` / `loveturtle` 四条），只需填一个 IP
+- 不再需要准备、选择或订阅 `hosts.txt`；规则内置（`us-or-rly101` / `secure` / `cdn` 三条），只需填一个 IP
 - 服务器 IP 直接在首页填写并校验（IPv4 / IPv6 都接受），非法值不写入
 - 已连接状态下改 IP，会自动停服务 → 用新 IP 重启，规则立刻生效
 - 未填 IP 点圆盘启动会提示，并把光标直接放进输入框
@@ -92,7 +91,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 pwsh -File .\build.ps1
 
 # 改版本号
-pwsh -File .\build.ps1 -VersionName 3.3.3 -VersionCode 52
+pwsh -File .\build.ps1 -VersionName 3.3.5 -VersionCode 54
 ```
 
 - 首次构建会在 `keys/release.p12` 生成自签密钥（口令默认 `vhosts123`，可用 `-KeystorePass` 修改）。**这个文件别提交、别丢**，换密钥等于换签名，老用户必须卸载重装。
@@ -127,12 +126,14 @@ build.ps1                    一键构建
 
 **填完 IP 还是连不上 Zoffline？** 先确认手机和 Zoffline 主机在同一网段、能直接访问那个 IP；再确认圆盘是「已开启」状态。改过 IP 后记得等一两秒让服务重启完成。
 
-**为什么界面里看不到具体域名了？** 3.3 起只在首页展示一个服务器 IP 输入框，四条内置规则固定在代码里（`Consts.java`），不需要也不建议手工维护。
+**为什么界面里看不到具体域名了？** 3.3 起只在首页展示一个服务器 IP 输入框，三条内置规则固定在代码里（`Consts.java`），不需要也不建议手工维护。
 
-**能加别的域名吗？** 可以，改 `Consts.DOMAINS` 后重新构建即可（当前 4 条），规则格式就是 `IP 域名`。
+**能加别的域名吗？** 可以，改 `Consts.DOMAINS` 后重新构建即可（当前 3 条），规则格式就是 `IP 域名`。
 
 ## 许可证
 
 沿用上游协议，见 [LICENSE](LICENSE)（GNU GPL v3）。
 
 上游项目：<https://github.com/x-falcon/Virtual-Hosts>，原作者 x-falcon。
+
+

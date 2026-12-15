@@ -28,8 +28,7 @@ public final class Consts {
     public static final String[] DOMAINS = {
             "us-or-rly101.zwift.com",
             "secure.zwift.com",
-            "cdn.zwift.com",
-            "loveturtle.zwift.com"
+            "cdn.zwift.com"
     };
 
     public static final int VPN_REQUEST_CODE = 0x0F;
