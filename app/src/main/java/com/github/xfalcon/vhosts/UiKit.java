@@ -87,9 +87,28 @@ final class UiKit {
 
     static LinearLayout card(Context c, int paddingPx) {
         LinearLayout card = column(c);
-        card.setBackground(rounded(SURFACE, dp(c, 20)));
+        card.setBackground(stroked(SURFACE, dp(c, 20), 0xFF1E2837, Math.max(1, dp(c, 0.8f))));
         card.setPadding(paddingPx, paddingPx, paddingPx, paddingPx);
         return card;
+    }
+
+    /** 主按钮：实心薄荷、深墨字，全应用统一 44dp 高 / 12dp 圆角。 */
+    static TextView buttonPrimary(Context c, CharSequence s) {
+        TextView b = medium(c, s, 13f, 0xFF06201E);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(c, 18), 0, dp(c, 18), 0);
+        b.setBackground(ripple(rounded(MINT, dp(c, 12)), 0x33FFFFFF));
+        return b;
+    }
+
+    /** 次按钮：与主按钮同尺寸同圆角，只换配色。 */
+    static TextView buttonGhost(Context c, CharSequence s) {
+        TextView b = medium(c, s, 13f, TEXT_2);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(c, 18), 0, dp(c, 18), 0);
+        b.setBackground(ripple(stroked(0xFF1B232F, dp(c, 12), STROKE, Math.max(1, dp(c, 0.8f))),
+                0x22FFFFFF));
+        return b;
     }
 
     static TextView sectionTitle(Context c, String s) {

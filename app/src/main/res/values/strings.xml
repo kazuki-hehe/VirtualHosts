@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Virtual Hosts</string>
-    <string name="tagline">内置 Zwift 规则 · 免 Root</string>
+    <string name="tagline">内置 Zwift 与 Companion（伙伴）策略</string>
 
     <string name="state_on">已开启</string>
     <string name="state_off">已关闭</string>
-    <string name="state_on_desc">内置规则已生效</string>
+    <string name="state_on_desc">内置策略已生效</string>
     <string name="state_off_desc">填好 IP 后点圆盘启动</string>
     <string name="state_busy">正在启动…</string>
 
-    <string name="stat_rules">规则</string>
+    <string name="stat_rules">策略</string>
     <string name="stat_ip">服务器 IP</string>
     <string name="unknown">—</string>
 
@@ -25,21 +25,31 @@
     <string name="edit">修改</string>
     <string name="ip_unset">未填写</string>
     <string name="ip_hint">例如 192.168.2.250</string>
-    <string name="ip_dialog_msg">填一个 IP，内置规则里的 [手填ip] 会全部替换成它。</string>
+    <string name="ip_dialog_msg">填一个 IP，内置策略里的 [手填ip] 会全部替换成它。</string>
     <string name="ip_invalid">IP 格式不正确，请重新填写</string>
     <string name="ip_saved">已保存 %1$s</string>
     <string name="ip_needed">请先填写目标 IP</string>
-    <string name="no_ip">还没有填写目标 IP，规则无法生效</string>
+    <string name="no_ip">还没有填写目标 IP，策略无法生效</string>
     <string name="save">保存</string>
     <string name="cancel">取消</string>
     <string name="ok">确定</string>
 
     <string name="sec_rules">Zoffline 服务器 IP</string>
+    <string name="sec_profile">策略</string>
+    <string name="profile_zwift">Zwift 策略</string>
+    <string name="profile_companion">Companion 策略</string>
+    <string name="profile_switched">已切换：%1$s</string>
     <string name="server_ip">服务器 IP</string>
     <string name="sec_about">关于</string>
     <string name="version">版本 %1$s</string>
     <string name="license">基于 GPLv3 开源协议</string>
-    <string name="about_desc">内置 Zwift 域名规则，填一个 IP 即可让这些域名解析到该地址，无需 root，也不改动系统 DNS 设置。</string>
+    <string name="about_tag">Zoffline 配套工具</string>
+    <string name="about_point_1">内置 Zwift 与 Companion 互通策略</string>
+    <string name="about_point_2">填入 IP 保存，服务端与 Zwift、Companion 直接互通，无需 root，不用折腾改配置</string>
+    <string name="about_point_3">仅适用于 Zoffline，一次性设置，后续即开即用</string>
+    <string name="about_by">制作：浅墨殇影</string>
 </resources>
+
+
 
 

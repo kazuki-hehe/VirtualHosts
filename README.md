@@ -6,11 +6,11 @@
 
 **让 Zwift 连上你自己的 Zoffline 服务器**
 
-内置 Zoffline 域名规则 · 填一个 IP 就生效 · 免 root · 不改系统 DNS
+内置 Zwift 与 Companion 策略 · 填一个 IP 就生效 · 免 root · 不改系统 DNS
 
-[![release](https://img.shields.io/badge/RELEASE-V3.3.4-2F81F7?style=flat-square&labelColor=3F4348)](https://github.com/kazuki-hehe/VirtualHosts/releases)
+[![release](https://img.shields.io/badge/RELEASE-V3.7.1-2F81F7?style=flat-square&labelColor=3F4348)](https://github.com/kazuki-hehe/VirtualHosts/releases)
 [![android](https://img.shields.io/badge/ANDROID-5.0%2B%20%C2%B7%20%E5%85%A8%E6%9E%B6%E6%9E%84-2ECC71?style=flat-square&labelColor=3F4348)](#下载安装)
-[![apk](https://img.shields.io/badge/APK-270%20KB-2F81F7?style=flat-square&labelColor=3F4348)](https://github.com/kazuki-hehe/VirtualHosts/releases/latest)
+[![apk](https://img.shields.io/badge/APK-278%20KB-2F81F7?style=flat-square&labelColor=3F4348)](https://github.com/kazuki-hehe/VirtualHosts/releases/latest)
 [![license](https://img.shields.io/badge/LICENSE-GPLv3-6B7F9E?style=flat-square&labelColor=3F4348)](LICENSE)
 
 [下载 APK](https://github.com/kazuki-hehe/VirtualHosts/releases/latest) · [工作原理](#工作原理) · [使用步骤](#使用步骤) · [常见问题](#常见问题)
@@ -32,11 +32,14 @@
 ## 使用步骤
 
 1. 安装后打开 App，首次启动会请求 VPN 授权，允许即可。
-2. 在「Zoffline 服务器 IP」卡片里填入 Zoffline 服务器的局域网 IP（例如 `192.168.2.250`），点「保存」。
-3. 点中间的大圆盘启动，看到「已开启 · 内置规则已生效」就成功了。
-4. 打开 Zwift，客户端会把这些域名解析到你填的机器上。
+2. 在「策略」里滑动选择：左边 **Zwift 策略**（三条），右边 **Companion 策略**（两条）。
+3. 在「Zoffline 服务器 IP」卡片里填入 Zoffline 服务器的局域网 IP（例如 `192.168.2.250`），点「保存」。
+4. 点中间的大圆盘启动，看到「已开启 · 内置规则已生效」就成功了。
+5. 打开 Zwift，客户端会把这些域名解析到你填的机器上。
 
-内置的三条规则（`[手填ip]` 是占位符，保存时会被你的 IP 替换）：
+两套策略（`[手填ip]` 是占位符，保存时会被你的 IP 替换）：
+
+**Zwift 策略** — 主站、登录、资源分发全部指向你的机器
 
 ```
 [手填ip] us-or-rly101.zwift.com
@@ -44,12 +47,31 @@
 [手填ip] cdn.zwift.com
 ```
 
+**Companion（伙伴）策略** — 只接管主站与登录，`cdn` 仍走官方源
+
+```
+[手填ip] us-or-rly101.zwift.com
+[手填ip] secure.zwift.com
+```
+
+切换策略时会立刻按新规则重载；若当时已连接，会自动停服务 → 用新策略重启。两条策略共用同一个服务器 IP。
+
 ## 这一版改了什么
 
+**3.7 界面**
+
+- 术语全站统一为「策略」：分区名、状态描述、关于文案、弹出提示都改口
+- 首页「策略」滑块改成自绘胶囊：实心薄荷渐变、选中文字转深墨色，切换时胶囊沿线滑动、移动中沿方向拉伸、到位弹性回弹
+- 右上角「关于」改为从按钮位置放大弹出的卡片：图标 + 名称 + 三条要点 + 分隔线 + 「制作：浅墨殇影」，关闭时反向缩小收回
+- 按钮统一为一套：实心薄荷主按钮（「保存」「确定」）与同尺寸次按钮，44dp 高、12dp 圆角
+- 排版整理：卡片加 1px 细描边、状态卡数据区加分隔线、运行选项行高统一 62dp、IP 输入框与「保存」按钮上下沿严格对齐
+
 **功能**
-- 不再需要准备、选择或订阅 `hosts.txt`；规则内置（`us-or-rly101` / `secure` / `cdn` 三条），只需填一个 IP
+
+- 首页「策略」滑块：左 Zwift 策略（3 条）、右 Companion 策略（2 条），点一下即切换并记住选择
+- 不再需要准备、选择或订阅 `hosts.txt`；策略内置，只需填一个 IP
 - 服务器 IP 直接在首页填写并校验（IPv4 / IPv6 都接受），非法值不写入
-- 已连接状态下改 IP，会自动停服务 → 用新 IP 重启，规则立刻生效
+- 已连接状态下改 IP 或切换策略，会自动停服务 → 用新配置重启，策略立刻生效
 - 未填 IP 点圆盘启动会提示，并把光标直接放进输入框
 
 **移除**
@@ -91,7 +113,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 pwsh -File .\build.ps1
 
 # 改版本号
-pwsh -File .\build.ps1 -VersionName 3.3.5 -VersionCode 54
+pwsh -File .\build.ps1 -VersionName 3.7.1 -VersionCode 70
 ```
 
 - 首次构建会在 `keys/release.p12` 生成自签密钥（口令默认 `vhosts123`，可用 `-KeystorePass` 修改）。**这个文件别提交、别丢**，换密钥等于换签名，老用户必须卸载重装。
@@ -104,8 +126,10 @@ pwsh -File .\build.ps1 -VersionName 3.3.5 -VersionCode 54
 app/src/main/
   AndroidManifest.xml
   java/com/github/xfalcon/vhosts/
-    MainActivity.java        主界面（程序化构建 + 内联 IP 输入 + 关于弹窗）
+    MainActivity.java        主界面（程序化构建 + 内联 IP 输入 + 关于入口）
     PowerView.java           自绘电源拨盘
+    ProfileSwitchView.java   自绘策略切换胶囊（拉伸 + 回弹）
+    AboutDialog.java         「关于」弹窗（从按钮位置放大弹出）
     WatermarkView.java       背景水印
     UiKit.java               颜色/字号/圆角/卡片工具
     Consts.java              服务器 IP 存储、模板生成、IP 校验
@@ -126,14 +150,18 @@ build.ps1                    一键构建
 
 **填完 IP 还是连不上 Zoffline？** 先确认手机和 Zoffline 主机在同一网段、能直接访问那个 IP；再确认圆盘是「已开启」状态。改过 IP 后记得等一两秒让服务重启完成。
 
-**为什么界面里看不到具体域名了？** 3.3 起只在首页展示一个服务器 IP 输入框，三条内置规则固定在代码里（`Consts.java`），不需要也不建议手工维护。
+**为什么界面里看不到具体域名了？** 3.5 起只在首页展示策略滑块和一个服务器 IP 输入框，两套策略固定在代码里（`Consts.java`），不需要也不建议手工维护。
 
-**能加别的域名吗？** 可以，改 `Consts.DOMAINS` 后重新构建即可（当前 3 条），规则格式就是 `IP 域名`。
+**能加别的域名吗？** 可以，改 `Consts.ZWIFT_DOMAINS` 或 `Consts.COMPANION_DOMAINS` 后重新构建即可（当前 3 条 / 2 条），格式就是 `[手填ip] 域名`。
 
 ## 许可证
 
 沿用上游协议，见 [LICENSE](LICENSE)（GNU GPL v3）。
 
 上游项目：<https://github.com/x-falcon/Virtual-Hosts>，原作者 x-falcon。
+
+
+
+
 
 

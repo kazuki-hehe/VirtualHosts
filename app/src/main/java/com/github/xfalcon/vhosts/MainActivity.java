@@ -12,6 +12,8 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.KeyEvent;
 import android.widget.CompoundButton;
@@ -37,6 +39,9 @@ public class MainActivity extends Activity implements LocalBus.Listener {
     private TextView statRules;
     private TextView statIp;
     private EditText ipInput;
+    private ProfileSwitchView profileSwitch;
+    private View heroCard;
+    private View infoBtn;
     private Switch bootSwitch;
 
     private boolean waitingForVpnStart;
@@ -90,9 +95,13 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         scroll.addView(root);
 
         root.addView(buildHeader());
-        root.addView(buildHero(), topMargin(UiKit.dp(this, 20)));
+        heroCard = buildHero();
+        root.addView(heroCard, topMargin(UiKit.dp(this, 20)));
 
-        root.addView(section(getString(R.string.sec_rules)), topMargin(UiKit.dp(this, 24)));
+        root.addView(section(getString(R.string.sec_profile)), topMargin(UiKit.dp(this, 22)));
+        root.addView(buildProfileCard());
+
+        root.addView(section(getString(R.string.sec_rules)), topMargin(UiKit.dp(this, 20)));
         root.addView(buildRulesCard(), topMargin(UiKit.dp(this, 0)));
 
         root.addView(section("运行选项"), topMargin(UiKit.dp(this, 22)));
@@ -167,6 +176,7 @@ public class MainActivity extends Activity implements LocalBus.Listener {
                 showAbout();
             }
         });
+        infoBtn = gear;
         row.addView(gear);
         return row;
     }
@@ -207,8 +217,16 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         stateDesc.setLayoutParams(topMargin(UiKit.dp(this, 5)));
         card.addView(stateDesc);
 
+        View heroSep = new View(this);
+        heroSep.setBackgroundColor(0x1FFFFFFF);
+        LinearLayout.LayoutParams hsp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, UiKit.dp(this, 0.7f)));
+        hsp.topMargin = UiKit.dp(this, 20);
+        heroSep.setLayoutParams(hsp);
+        card.addView(heroSep);
+
         LinearLayout stats = UiKit.row(this);
-        stats.setLayoutParams(topMargin(UiKit.dp(this, 18)));
+        stats.setLayoutParams(topMargin(UiKit.dp(this, 14)));
         statRules = addStat(stats, getString(R.string.stat_rules));
         stats.addView(verticalDivider());
         statIp = addStat(stats, getString(R.string.stat_ip));
@@ -242,6 +260,53 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         return value;
     }
 
+    /** 玻璃胶囊滑块式策略切换：左 Zwift 策略，右 Companion（伙伴）策略。 */
+    private View buildProfileCard() {
+        String[] labels = {getString(R.string.profile_zwift), getString(R.string.profile_companion)};
+        ProfileSwitchView sw = new ProfileSwitchView(this, labels, Consts.profile(this));
+        sw.setOnProfileChange(new ProfileSwitchView.OnProfileChange() {
+            @Override
+            public void onProfileChange(int profile) {
+                applyProfile(profile);
+            }
+        });
+        profileSwitch = sw;
+        int h = UiKit.dp(this, 46);
+        sw.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, h));
+        return sw;
+    }
+
+    private void applyProfile(int profile) {
+        if (Consts.profile(this) == profile) {
+            refreshProfileTabs();
+            return;
+        }
+        boolean wasRunning = VhostsService.isRunning();
+        Consts.setProfile(this, profile);
+        Consts.setRuleCount(this, Consts.domains(this).length);
+        refresh();
+        Toast.makeText(this, getString(R.string.profile_switched,
+                getString(profile == Consts.PROFILE_COMPANION
+                        ? R.string.profile_companion : R.string.profile_zwift)),
+                Toast.LENGTH_SHORT).show();
+
+        // 正在运行时立刻按新策略重启，规则即时生效
+        if (wasRunning) {
+            VhostsService.stopVService(this);
+            handler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    requestStart();
+                }
+            }, 600);
+        }
+    }
+
+    private void refreshProfileTabs() {
+        if (profileSwitch != null) profileSwitch.setProfile(Consts.profile(this));
+    }
+
     private View buildRulesCard() {
         LinearLayout card = UiKit.card(this, UiKit.dp(this, 16));
 
@@ -260,12 +325,13 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         ipInput.setBackground(UiKit.stroked(0xFF0E1520, UiKit.dp(this, 12), 0xFF222C3A,
                 Math.max(1, UiKit.dp(this, 0.8f))));
         int pad = UiKit.dp(this, 12);
-        ipInput.setPadding(pad, UiKit.dp(this, 10), pad, UiKit.dp(this, 10));
+        ipInput.setPadding(pad, 0, pad, 0);
+        ipInput.setGravity(Gravity.CENTER_VERTICAL);
         ipInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
         ipInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         LinearLayout.LayoutParams ipP = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ipP.topMargin = UiKit.dp(this, 8);
+                ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 44));
+        ipP.topMargin = 0;
         ipInput.setLayoutParams(ipP);
         ipInput.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
@@ -281,13 +347,9 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         texts.addView(ipInput);
         row.addView(texts);
 
-        TextView save = UiKit.medium(this, getString(R.string.save), 12.5f, 0xFF06201E);
-        save.setGravity(Gravity.CENTER);
-        save.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 9),
-                UiKit.dp(this, 14), UiKit.dp(this, 9));
-        save.setBackground(UiKit.ripple(UiKit.rounded(UiKit.MINT, UiKit.dp(this, 11)), 0x33FFFFFF));
+        TextView save = UiKit.buttonPrimary(this, getString(R.string.save));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(this, 44));
         sp.leftMargin = UiKit.dp(this, 10);
         save.setLayoutParams(sp);
         save.setOnClickListener(new View.OnClickListener() {
@@ -321,8 +383,9 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         card.setClipToOutline(true);
 
         LinearLayout bootRow = UiKit.row(this);
-        bootRow.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 12),
-                UiKit.dp(this, 16), UiKit.dp(this, 12));
+        bootRow.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 13),
+                UiKit.dp(this, 16), UiKit.dp(this, 13));
+        bootRow.setMinimumHeight(UiKit.dp(this, 62));
         bootRow.setBackground(UiKit.ripple(UiKit.rounded(0x00000000, 0), 0x14FFFFFF));
         LinearLayout bootTexts = UiKit.column(this);
         bootTexts.setLayoutParams(new LinearLayout.LayoutParams(0,
@@ -378,6 +441,7 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         LinearLayout row = UiKit.row(this);
         row.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 13),
                 UiKit.dp(this, 14), UiKit.dp(this, 13));
+        row.setMinimumHeight(UiKit.dp(this, 62));
         row.setBackground(UiKit.ripple(UiKit.rounded(0x00000000, 0), 0x14FFFFFF));
         LinearLayout texts = UiKit.column(this);
         texts.setLayoutParams(new LinearLayout.LayoutParams(0,
@@ -448,6 +512,7 @@ public class MainActivity extends Activity implements LocalBus.Listener {
             ipInput.setText(valid ? ip : "");
             ipInput.setSelection(ipInput.getText().length());
         }
+        refreshProfileTabs();
     }
 
     @Override
@@ -497,7 +562,7 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         }
         boolean wasRunning = VhostsService.isRunning();
         Consts.setTargetIp(this, ip);
-        Consts.setRuleCount(this, Consts.DOMAINS.length);
+        Consts.setRuleCount(this, Consts.domains(this).length);
         if (ipInput != null) {
             ipInput.setText(ip);
             ipInput.setSelection(ip.length());
@@ -518,29 +583,28 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         }
     }
 
-    /** 原设置页的「关于」内容，现在直接从首页右上角弹出。 */
+    /** 首页右上角「关于」：从按钮位置弹出放大，关闭时收缩收回。 */
     private void showAbout() {
-        LinearLayout box = UiKit.column(this);
-        int side = UiKit.dp(this, 22);
-        box.setPadding(side, UiKit.dp(this, 4), side, 0);
+        int y = UiKit.dp(this, 96);
+        if (heroCard != null && heroCard.getHeight() > 0) {
+            int[] loc = new int[2];
+            heroCard.getLocationOnScreen(loc);
+            y = Math.max(UiKit.dp(this, 12), loc[1]);
+        }
+        String ver = getString(R.string.version, versionName()) + " · " + getString(R.string.license);
+        AboutDialog dlg = new AboutDialog(this, infoBtn, y, getString(R.string.app_name), ver);
+        dlg.show();
+    }
 
-        box.addView(UiKit.medium(this, getString(R.string.app_name), 16f, UiKit.TEXT));
-
-        TextView desc = UiKit.text(this, getString(R.string.about_desc), 12.5f,
-                UiKit.TEXT_2, Typeface.NORMAL);
-        desc.setLayoutParams(topMargin(UiKit.dp(this, 8)));
-        box.addView(desc);
-
-        TextView version = UiKit.text(this, getString(R.string.version, versionName())
-                + " · " + getString(R.string.license), 11.5f, UiKit.TEXT_3, Typeface.NORMAL);
-        version.setLayoutParams(topMargin(UiKit.dp(this, 12)));
-        box.addView(version);
-
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.sec_about)
-                .setView(box)
-                .setPositiveButton(R.string.ok, null)
-                .show();
+    private View thickLine(int topMargin, int bottomMargin) {
+        View v = new View(this);
+        v.setBackgroundColor(0xFF1E2734);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, UiKit.dp(this, 0.7f)));
+        p.topMargin = topMargin;
+        p.bottomMargin = bottomMargin;
+        v.setLayoutParams(p);
+        return v;
     }
 
     private String versionName() {
@@ -562,4 +626,10 @@ public class MainActivity extends Activity implements LocalBus.Listener {
         }
     }
 }
+
+
+
+
+
+
 

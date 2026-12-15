@@ -20,16 +20,30 @@ public final class Consts {
     public static final String TARGET_IP = "TARGET_IP";
     public static final String RECONNECT_ON_REBOOT = "RECONNECT_ON_REBOOT";
     public static final String RULE_COUNT = "RULE_COUNT";
+    /** 当前生效的规则策略：0 = Zwift，1 = Companion。 */
+    public static final String RULE_PROFILE = "RULE_PROFILE";
 
     /** 内置规则模板里的占位符。 */
     public static final String IP_PLACEHOLDER = "[手填ip]";
 
-    /** 内置规则涉及的域名，全部指向用户填写的 IP。 */
-    public static final String[] DOMAINS = {
+    public static final int PROFILE_ZWIFT = 0;
+    public static final int PROFILE_COMPANION = 1;
+
+    /** Zwift 规则：客户端主站、登录与资源分发。 */
+    public static final String[] ZWIFT_DOMAINS = {
             "us-or-rly101.zwift.com",
             "secure.zwift.com",
             "cdn.zwift.com"
     };
+
+    /** Companion（伙伴）策略：只接管主站与登录，资源仍走官方。 */
+    public static final String[] COMPANION_DOMAINS = {
+            "us-or-rly101.zwift.com",
+            "secure.zwift.com"
+    };
+
+    /** 默认策略的域名，保留给旧调用。 */
+    public static final String[] DOMAINS = ZWIFT_DOMAINS;
 
     public static final int VPN_REQUEST_CODE = 0x0F;
 
@@ -79,10 +93,27 @@ public final class Consts {
         return isValidIp(targetIp(context));
     }
 
+    /** 当前选择的规则策略。 */
+    public static int profile(Context context) {
+        return prefs(context).getInt(RULE_PROFILE, PROFILE_ZWIFT) == PROFILE_COMPANION
+                ? PROFILE_COMPANION : PROFILE_ZWIFT;
+    }
+
+    public static void setProfile(Context context, int profile) {
+        prefs(context).edit()
+                .putInt(RULE_PROFILE, profile == PROFILE_COMPANION ? PROFILE_COMPANION : PROFILE_ZWIFT)
+                .apply();
+    }
+
+    /** 当前策略实际生效的域名列表。 */
+    public static String[] domains(Context context) {
+        return profile(context) == PROFILE_COMPANION ? COMPANION_DOMAINS : ZWIFT_DOMAINS;
+    }
+
     /** 内置规则条数；启动解析后会用真实解析结果覆盖。 */
     public static int ruleCount(Context context) {
         int value = prefs(context).getInt(RULE_COUNT, -1);
-        return value < 0 ? DOMAINS.length : value;
+        return value < 0 ? domains(context).length : value;
     }
 
     public static void setRuleCount(Context context, int count) {
@@ -97,17 +128,17 @@ public final class Consts {
         String ip = targetIp(context);
         if (!isValidIp(ip)) return "";
         StringBuilder sb = new StringBuilder();
-        sb.append("# Virtual Hosts 3.0 · 内置规则\n");
-        for (String domain : DOMAINS) {
+        sb.append("# Virtual Hosts 3.5 · 内置规则\n");
+        for (String domain : domains(context)) {
             sb.append(ip).append(' ').append(domain).append('\n');
         }
         return sb.toString();
     }
 
     /** 模板原样文本（未替换），用于界面展示。 */
-    public static String templateText() {
+    public static String templateText(Context context) {
         StringBuilder sb = new StringBuilder();
-        for (String domain : DOMAINS) {
+        for (String domain : domains(context)) {
             sb.append(IP_PLACEHOLDER).append(' ').append(domain).append('\n');
         }
         return sb.toString();
