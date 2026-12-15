@@ -1,13 +1,42 @@
-# Virtual Hosts 3.3（内置 Zoffline 规则 + 服务器 IP 直填）
+<div align="center">
 
-Android 免 root 的 Hosts 生效工具：本地 VPN 接管 DNS 查询，把 Hosts 规则映射成解析结果。
-本仓库基于开源项目 [x-falcon/Virtual-Hosts](https://github.com/x-falcon/Virtual-Hosts)（GPLv3）改造，重写了界面层，移除了打赏相关功能，并把「选 Hosts 文件」改成「内置规则模板 + 页面直接填服务器 IP」。
+<img src="docs/icon-512.png" width="112" alt="Virtual Hosts" />
+
+# Virtual Hosts
+
+**让 Zwift 连上你自己的 Zoffline 服务器**
+
+内置 Zoffline 域名规则 · 填一个 IP 就生效 · 免 root · 不改系统 DNS
+
+[![release](https://img.shields.io/badge/RELEASE-V3.3.1-2F81F7?style=flat-square&labelColor=3F4348)](https://github.com/kazuki-hehe/VirtualHosts/releases)
+[![android](https://img.shields.io/badge/ANDROID-5.0%2B%20%C2%B7%20%E5%85%A8%E6%9E%B6%E6%9E%84-2ECC71?style=flat-square&labelColor=3F4348)](#下载安装)
+[![apk](https://img.shields.io/badge/APK-270%20KB-2F81F7?style=flat-square&labelColor=3F4348)](https://github.com/kazuki-hehe/VirtualHosts/releases/latest)
+[![license](https://img.shields.io/badge/LICENSE-GPLv3-6B7F9E?style=flat-square&labelColor=3F4348)](LICENSE)
+
+[下载 APK](https://github.com/kazuki-hehe/VirtualHosts/releases/latest) · [工作原理](#工作原理) · [使用步骤](#使用步骤) · [常见问题](#常见问题)
+
+</div>
+
+---
+
+## 界面
 
 ![主界面与关于对话框](docs/screenshot.png)
 
-## 3.3 的核心变化：填一个 IP 就生效
+## 工作原理
 
-不再需要准备、选择或维护 `hosts.txt`。规则写死在应用里，只有三行，`[手填ip]` 是占位符：
+本应用不修改 `/system/etc/hosts`，也不需要 root。它起一个本地 `VpnService`，只接管设备上的 DNS 查询：查询命中内置规则里的域名时，直接返回你填的 IP；其余查询原样转发给上游 DNS（固定 `114.114.114.114`）。
+
+所以效果等同改 hosts，但**不动系统任何设置**，关掉即恢复原状。
+
+## 使用步骤
+
+1. 安装后打开 App，首次启动会请求 VPN 授权，允许即可。
+2. 在「Zoffline 服务器 IP」卡片里填入 Zoffline 服务器的局域网 IP（例如 `192.168.2.250`），点「保存」。
+3. 点中间的大圆盘启动，看到「已开启 · 内置规则已生效」就成功了。
+4. 打开 Zwift，客户端会把这些域名解析到你填的机器上。
+
+内置的三条规则（`[手填ip]` 是占位符，保存时会被你的 IP 替换）：
 
 ```
 [手填ip] us-or-rly101.zwift.com
@@ -15,43 +44,38 @@ Android 免 root 的 Hosts 生效工具：本地 VPN 接管 DNS 查询，把 Hos
 [手填ip] cdn.zwift.com
 ```
 
-主界面「Zoffline 服务器 IP」卡片里直接填 IP（例如 `192.168.2.250`），点「保存」或键盘上的完成，所有 `[手填ip]` 立即被替换成该地址；若服务正在运行，会以新 IP 自动重启并重新写入规则。IP 会做格式校验，非法时直接提示、不写入。
+## 这一版改了什么
 
-- 主界面的规则卡片只保留一个服务器 IP 输入框，域名明细与规则条数都不在界面上展示
-- 未填 IP 时点圆盘启动，会提示并把光标直接放到输入框
-- 删除了本地文件选择（SAF）、远程 URL 下载、`HOSTS_NAME` / `HOSTS_URL` / `IS_NET` 等全部旧来源逻辑
-
-## 与原版 / 3.0 的差异
+**功能**
+- 不再需要准备、选择或订阅 `hosts.txt`；规则内置，只需填一个 IP
+- 服务器 IP 直接在首页填写并校验（IPv4 / IPv6 都接受），非法值不写入
+- 已连接状态下改 IP，会自动停服务 → 用新 IP 重启，规则立刻生效
+- 未填 IP 点圆盘启动会提示，并把光标直接放进输入框
 
 **移除**
 - 打赏 / 捐赠入口（支付宝、微信、PayPal、比特币、Google Play 内购）及 `DonationActivity`
 - `com.android.vending.BILLING` 权限、Firebase Analytics、百度统计
-- 自定义 DNS 设置（不再读写 `IPV4_DNS` / `IS_CUS_DNS`），系统 DNS 设置不受改动
-- 选择本地 Hosts 文件、远程 Hosts 订阅（3.3 起由内置规则取代）
+- 自定义 DNS 设置（不再读写 `IPV4_DNS` / `IS_CUS_DNS`）
+- 选择本地 Hosts 文件（SAF）、远程 Hosts 订阅，以及 `HOSTS_NAME` / `HOSTS_URL` / `IS_NET` 等旧来源逻辑
+- 独立的设置页 `SettingsActivity`——首页右上角按钮改为直接弹「关于」
 
 **重写**
 - 全部界面用代码直接构建，不依赖任何第三方 UI 库与 androidx
 - 深色卡片风：背景 `#0A0E14`、卡片 `#141A23`、主色薄荷绿 `#2DD4BF`
-- 主界面单页：渐变状态卡 + 自绘圆形电源拨盘、规则数/服务器 IP 两栏数据、Zoffline 服务器 IP 输入卡片、运行选项
-- 精简为单页：删除了设置页（`SettingsActivity`），首页右上角的按钮改为直接弹出「关于」对话框
+- 主界面单页：渐变状态卡 + 自绘圆形电源拨盘、规则数 / 服务器 IP 两栏数据、服务器 IP 输入卡片、运行选项
 - 品牌标识：标题右侧实心薄荷底框「浅墨殇影」，背景斜向平铺水印「闲鱼：浅墨殇影」
 - 应用图标：VH 单字标（各密度 PNG + Android 8+ 自适应图标）
 
 **保留**
-- 本地 VPN 接管 DNS，按 Hosts 解析，含 `127.0.0.1 .abc.com` 泛解析
+- 本地 VPN 接管 DNS，按规则解析，含 `127.0.0.1 .abc.com` 这类泛解析
 - 开机自启、快捷设置磁贴、桌面小组件
 - 常驻前台通知，降低被系统回收的概率
 
-## 截图
+## 下载安装
 
-<div align="center">
-<table>
-<tr>
-<td align="center"><img src="docs/icon-512.png" width="160" alt="应用图标"><br><sub>应用图标</sub></td>
-<td align="center"><img src="docs/screenshot.png" width="620" alt="界面"><br><sub>主界面与设置页</sub></td>
-</tr>
-</table>
-</div>
+到 [Releases](https://github.com/kazuki-hehe/VirtualHosts/releases/latest) 下载最新 `VirtualHosts-*.apk`，直接安装（需要允许「安装未知来源应用」）。
+
+> 签名与原版以及 3.0.0 不同，覆盖安装会被系统拒绝，**装之前先卸载旧版本**。
 
 ## 自己构建
 
@@ -80,12 +104,11 @@ pwsh -File .\build.ps1 -VersionName 3.3.2 -VersionCode 51
 app/src/main/
   AndroidManifest.xml
   java/com/github/xfalcon/vhosts/
-    MainActivity.java        主界面（程序化构建 + 目标 IP 对话框）
-
+    MainActivity.java        主界面（程序化构建 + 内联 IP 输入 + 关于弹窗）
     PowerView.java           自绘电源拨盘
     WatermarkView.java       背景水印
     UiKit.java               颜色/字号/圆角/卡片工具
-    Consts.java              目标 IP 存储、模板生成、IP 校验
+    Consts.java              服务器 IP 存储、模板生成、IP 校验
     LocalBus.java            进程内事件总线
     BootReceiver / QuickStartTileService / QuickStartWidget / NetworkReceiver
     util/                    Hosts 解析、HTTP、文件、日志
@@ -99,15 +122,16 @@ build.ps1                    一键构建
 
 ## 常见问题
 
-签名与原版不同，覆盖安装前请先卸载旧版本。
+**开了之后耗电、耗流量吗？** 只有 DNS 查询会经过本机，耗电很低；其它流量不进 VPN 通道，不会额外消耗流量。
 
-**开了之后耗电/耗流量吗？** 只有域名查询会经过本机，所以耗电很低；其它流量不走 VPN，也不会额外消耗流量。
+**填完 IP 还是连不上 Zoffline？** 先确认手机和 Zoffline 主机在同一网段、能直接访问那个 IP；再确认圆盘是「已开启」状态。改过 IP 后记得等一两秒让服务重启完成。
 
-**为什么某些 App 的广告还是能加载？** 只对 Hosts 里写了的域名生效，规则要自己维护，或者用远程地址订阅一份现成的 hosts 列表。
+**为什么界面里看不到具体域名了？** 3.3 起只在首页展示一个服务器 IP 输入框，三条内置规则固定在代码里（`Consts.java`），不需要也不建议手工维护。
+
+**能加别的域名吗？** 可以，改 `Consts.DOMAINS` 后重新构建即可，规则格式就是 `IP 域名`。
+
+## 许可证
+
+沿用上游协议，见 [LICENSE](LICENSE)（GNU GPL v3）。
 
 上游项目：<https://github.com/x-falcon/Virtual-Hosts>，原作者 x-falcon。
-
-
-
-
-
